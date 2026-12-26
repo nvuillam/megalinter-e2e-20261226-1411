@@ -378,6 +378,8 @@ def missing_linters(context, native):
         # and an empty cache of packages
         if policy == "install":
             extra["UV_CACHE_DIR"] = os.path.join(context.work_dir, "empty-uv-cache")
+            # Without it, uv does not receive the variable and installs from its usual cache
+            extra["NATIVE_ENV_ALLOWLIST"] = "UV_CACHE_DIR"
             shutil.rmtree(os.path.join(home, "linters"), ignore_errors=True)
             shutil.rmtree(os.path.join(home, "cache"), ignore_errors=True)
         shutil.rmtree(os.path.join(folder, "megalinter-reports"), ignore_errors=True)
