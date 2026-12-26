@@ -311,6 +311,23 @@ def results_cache(context, native):
     context.check("NATIVE-RESULTS-CACHE", not wrong, f"wrong exit codes: {wrong}")
 
 
+# The report folder is kept between the runs, unlike in the other checks
+def previous_findings(context, native):
+    folder = context.workspace("previous", FILES, native_config())
+    findings = []
+    for name in ("problem", "corrected"):
+        context.run_runner(
+            f"previous-{name}",
+            folder,
+            *("--native", "--sarif", "--release", native.release),
+            env=native.env,
+        )
+        linter = read_report(folder)[1].get(RUFF, {})
+        findings.append(len(linter.get("findings") or []))
+        write_files(folder, {"src/wrong.py": FIXED_PYTHON})
+    context.check("NATIVE-PREVIOUS-FINDINGS", findings == [1, 0], f"findings {findings}")
+
+
 # The configuration of the linter does not change, the one it extends does
 def extended_configuration(context, native):
     rules = "extends: default\nrules:\n  document-start: disable\n  line-length: {max: %d}\n"
@@ -540,6 +557,7 @@ DOCKER_CASES = (
 NATIVE_CASES = (
     native_options,
     results_cache,
+    previous_findings,
     extended_configuration,
     time_limit,
     missing_linters,
